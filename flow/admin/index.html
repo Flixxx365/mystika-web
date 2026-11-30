@@ -701,7 +701,7 @@ $("f-alumna").addEventListener("submit", async (e) => {
 });
 
 // ---------------------------------------------------------------- cartas
-const urlImagen = (ruta, v) => ruta ? sb.storage.from("cartas").getPublicUrl(ruta).data.publicUrl + (v ? `?v=${encodeURIComponent(v)}` : "") : null;
+const urlImagen = (ruta, v) => /^https?:\/\//.test(ruta || "") ? ruta : ruta ? sb.storage.from("cartas").getPublicUrl(ruta).data.publicUrl + (v ? `?v=${encodeURIComponent(v)}` : "") : null;
 
 async function cargarCartas() {
   cartas = await ok(await sb.from("cartas").select("*").order("numero"));

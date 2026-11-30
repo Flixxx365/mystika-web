@@ -47,7 +47,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
 
 /* Selección de cartas */
 .spread{display:flex;justify-content:center;gap:14px;margin:34px 0 10px;perspective:1000px}
-.pick{width:96px;height:156px;border:0;background:none;padding:0;cursor:pointer;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1);position:relative}
+.pick{width:96px;height:144px;border:0;background:none;padding:0;cursor:pointer;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1);position:relative}
 .pick:hover:not(:disabled){transform:translateY(-6px)}
 .pick:disabled{cursor:default}
 .pick.waiting{animation:pulse 1.2s ease-in-out infinite}
@@ -58,7 +58,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
 .pick .back span{font-size:34px;color:var(--dorado);line-height:1}
 .pick .back img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pick .face{transform:rotateY(180deg);background:var(--nacar);border:1.5px solid var(--dorado);box-shadow:0 10px 24px rgba(62,50,44,.18);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 8px}
-.pick .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pick .face.img{background:none;border:0;box-shadow:none;padding:0}
 .pick.flipped{transform:rotateY(180deg)}
 .pick.dim{opacity:.4}
 .pick .face .num{font-family:var(--serif);font-size:15px}
@@ -68,9 +69,10 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
 /* Lectura */
 .reading{margin-top:30px;text-align:left;display:none}
 .reading.on{display:block;animation:fade .6s ease}
-.card-big{width:190px;height:310px;margin:0 auto;border-radius:16px;background:linear-gradient(180deg,var(--nacar),var(--arena));border:1.5px solid var(--dorado);box-shadow:0 18px 40px rgba(62,50,44,.22);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 14px;position:relative;overflow:hidden;transform:scale(.6) rotate(-6deg);opacity:0;transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.card-big{width:220px;height:330px;margin:0 auto;border-radius:16px;background:linear-gradient(180deg,var(--nacar),var(--arena));border:1.5px solid var(--dorado);box-shadow:0 18px 40px rgba(62,50,44,.22);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 14px;position:relative;overflow:hidden;transform:scale(.6) rotate(-6deg);opacity:0;transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .6s}
 .card-big.show{transform:none;opacity:1}
-.card-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.card-big.img{background:none;border:0;padding:0;box-shadow:none;filter:drop-shadow(0 18px 30px rgba(62,50,44,.25));overflow:visible}
 .card-big .roman{font-family:var(--serif);font-size:24px}
 .card-big .glyph{font-size:72px;color:var(--gold);line-height:1;margin:8px 0}
 .card-big .cname{font-family:var(--serif);font-size:22px;line-height:1.1;border-top:1px solid var(--linea);padding-top:10px;width:100%}
@@ -296,6 +298,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
     picks.forEach((p, k) => p.classList.toggle("dim", k !== d.posicion));
     btn.classList.remove("waiting");
     const c = d.carta;
+    elegida.querySelector(".face").classList.toggle("img", !!c.imagen_url);
     elegida.querySelector(".face").innerHTML = c.imagen_url
       ? `<img src="${esc(c.imagen_url)}" alt="">`
       : `<span class="num">${esc(c.romano)}</span><span class="moon">${GLYPHS[c.numero]}</span><span class="nm">${esc(c.nombre)}</span>`;
@@ -311,6 +314,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
     $("r-script").textContent = d.nombre ? `${d.nombre.split(" ")[0]}, tu carta` : "Tu carta";
     $("r-title").textContent = c.romano + " · " + c.nombre;
     $("r-kw").textContent = c.palabras_clave;
+    $("r-card").classList.toggle("img", !!c.imagen_url);
     $("r-card").innerHTML = c.imagen_url
       ? `<img src="${esc(c.imagen_url)}" alt="${esc(c.romano + " · " + c.nombre)}">`
       : `<div class="roman">${esc(c.romano)}</div><div class="glyph">${GLYPHS[c.numero]}</div><div class="cname">${esc(c.nombre)}</div>`;
