@@ -143,10 +143,11 @@ dialog h2{font-size:26px;margin-bottom:12px}
       <button class="btn block" type="submit">Enviarme el acceso</button>
     </form>
     <form id="f-code" class="hidden" novalidate>
-      <p class="muted small" style="text-align:center">Te hemos enviado un correo. Pulsa el enlace o escribe aquí el código.</p>
-      <input id="l-code" type="text" inputmode="numeric" placeholder="Código de 6 dígitos" autocomplete="one-time-code">
-      <button class="btn block" type="submit">Entrar</button>
-      <button class="link" type="button" data-act="login-otra">Usar otro correo</button>
+      <p style="text-align:center;font-size:15px">Revisa tu correo</p>
+      <p class="muted small" style="text-align:center">Te hemos enviado un correo de <strong>Supabase Auth</strong> con el asunto "Your Magic Link". Pulsa el enlace <strong>"Log In"</strong> del correo y entrarás directamente en el panel.</p>
+      <p class="muted small" style="text-align:center">Si no lo ves en un minuto, mira en Spam o Promociones. Ábrelo en este mismo navegador.</p>
+      <input id="l-code" type="hidden">
+      <button class="link" type="button" data-act="login-otra">Volver a enviar o usar otro correo</button>
     </form>
     <p class="muted small" id="l-msg" style="margin-top:14px;min-height:1.2em"></p>
   </div>
