@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Mystic Flow · Mystika</title>
+<link rel="preload" as="image" href="cartas/reverso.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Montserrat:wght@300;400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -54,6 +55,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
 @keyframes pulse{50%{transform:translateY(-6px)}}
 .pick .face,.pick .back{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
 .pick .back{background:linear-gradient(160deg,#B99A94,#8D6F69);border:1.5px solid var(--dorado);box-shadow:0 10px 24px rgba(62,50,44,.18);display:grid;place-content:center}
+.pick .back.img{background:none;border:0;box-shadow:0 10px 24px rgba(62,50,44,.18);border-radius:8px}
+.pick .back.img::before{display:none}
 .pick .back::before{content:"";position:absolute;inset:7px;border:1px solid rgba(200,164,107,.6);border-radius:8px}
 .pick .back span{font-size:34px;color:var(--dorado);line-height:1}
 .pick .back img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -271,7 +274,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.15}
     for (let i = 0; i < 3; i++) {
       const b = document.createElement("button");
       b.className = "pick"; b.setAttribute("aria-label", "Carta " + (i + 1));
-      b.innerHTML = '<div class="back"><span>☾</span></div><div class="face"></div>';
+      b.innerHTML = '<div class="back img"><img src="cartas/reverso.webp" alt=""></div><div class="face"></div>';
       b.addEventListener("click", () => elegir(i, b));
       box.appendChild(b);
     }
