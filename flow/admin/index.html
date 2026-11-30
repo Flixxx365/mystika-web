@@ -48,7 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .grid{display:grid;gap:10px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 label{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--niebla);margin-bottom:4px;font-weight:400}
-input[type=text],input[type=email],input[type=date],input[type=time],input[type=number],input[type=datetime-local],select,textarea{
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=time],input[type=number],input[type=datetime-local],select,textarea{
   width:100%;background:var(--lino);border:1px solid var(--linea);border-radius:10px;padding:10px 12px;font-size:14.5px;outline:none}
 textarea{min-height:90px;resize:vertical;line-height:1.5}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
@@ -139,8 +139,10 @@ dialog h2{font-size:26px;margin-bottom:12px}
     <p class="script" style="margin-top:28px">Mystic Flow</p>
     <h1>Panel de administración</h1>
     <form id="f-login" novalidate>
-      <input id="l-email" type="email" placeholder="Tu correo" autocomplete="email" required>
-      <button class="btn block" type="submit">Enviarme el acceso</button>
+      <input id="l-email" type="email" placeholder="Tu correo" autocomplete="username" required>
+      <input id="l-pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <button class="btn block" type="submit">Entrar</button>
+      <button class="link" type="button" data-act="login-enlace">¿No tienes contraseña o la has olvidado? Entrar con un enlace al correo</button>
     </form>
     <form id="f-code" class="hidden" novalidate>
       <p style="text-align:center;font-size:15px">Revisa tu correo</p>
@@ -275,6 +277,15 @@ dialog h2{font-size:26px;margin-bottom:12px}
           </div>
         </div>
       </div>
+    </div>
+    <div class="card">
+      <h2>Tu contraseña</h2>
+      <p class="muted small">Crea o cambia la contraseña para entrar al panel con tu correo. Mínimo 10 caracteres.</p>
+      <form id="f-pass" class="grid g2" style="margin-top:10px">
+        <div><label for="j-pass1">Nueva contraseña</label><input id="j-pass1" type="password" autocomplete="new-password"></div>
+        <div><label for="j-pass2">Repítela</label><input id="j-pass2" type="password" autocomplete="new-password"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn block" type="submit">Guardar contraseña</button></div>
+      </form>
     </div>
     <div class="card">
       <h2>Correo y datos</h2>
@@ -414,24 +425,48 @@ async function entrar() {
 $("f-login").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("l-email").value.trim().toLowerCase();
+  const pass = $("l-pass").value;
   if (!EMAIL_RE.test(email)) { $("l-msg").textContent = "Escribe un correo válido."; return; }
+  if (!pass) { $("l-msg").textContent = "Escribe tu contraseña, o entra con un enlace al correo."; return; }
   const b = e.submitter; ocupado(b, true);
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  ocupado(b, false);
+  if (error) { $("l-msg").textContent = "Correo o contraseña incorrectos. Si aún no has creado tu contraseña, entra con un enlace al correo."; return; }
+  $("l-msg").textContent = "";
+});
+
+async function enviarEnlaceAcceso(b) {
+  const email = $("l-email").value.trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) { $("l-msg").textContent = "Escribe primero tu correo."; return; }
+  ocupado(b, true);
   const { error } = await sb.auth.signInWithOtp({
     email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
   });
   ocupado(b, false);
   // Mismo mensaje exista o no la cuenta.
-  if (error && !/signups not allowed|not found/i.test(error.message)) { $("l-msg").textContent = traducir(error.message); return; }
+  if (error && !/signups not allowed|not found/i.test(error.message)) {
+    $("l-msg").textContent = /rate|seconds|too many/i.test(error.message)
+      ? "Ya te hemos enviado un enlace hace poco. Espera unos minutos o busca el último correo."
+      : traducir(error.message);
+    return;
+  }
   $("f-login").classList.add("hidden"); $("f-code").classList.remove("hidden");
   $("l-msg").textContent = "";
-});
+}
 
-$("f-code").addEventListener("submit", async (e) => {
+$("f-code").addEventListener("submit", (e) => e.preventDefault());
+
+$("f-pass").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const token = $("l-code").value.replace(/\D/g, "");
-  if (token.length < 6) { $("l-msg").textContent = "Escribe el código del correo."; return; }
-  const { error } = await sb.auth.verifyOtp({ email: $("l-email").value.trim().toLowerCase(), token, type: "email" });
-  if (error) $("l-msg").textContent = "El código no es válido o ha caducado.";
+  const p1 = $("j-pass1").value, p2 = $("j-pass2").value;
+  if (p1.length < 10) { toast("La contraseña debe tener al menos 10 caracteres.", true); return; }
+  if (p1 !== p2) { toast("Las dos contraseñas no coinciden.", true); return; }
+  const b = e.submitter; ocupado(b, true);
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  ocupado(b, false);
+  if (error) { fallo(/reauth|recent/i.test(error.message) ? new Error("Por seguridad, sal y vuelve a entrar con un enlace al correo, y cámbiala justo después.") : error); return; }
+  $("j-pass1").value = ""; $("j-pass2").value = "";
+  toast("Contraseña guardada. Ya puedes entrar con ella.");
 });
 
 sb.auth.onAuthStateChange((ev, session) => {
@@ -756,6 +791,7 @@ $("f-ajustes").addEventListener("submit", async (e) => {
 const acciones = {
   "tab": (d) => irA(d.tab),
   "salir": async () => { await sb.auth.signOut(); },
+  "login-enlace": (d, b) => enviarEnlaceAcceso(b),
   "login-otra": () => { $("f-code").classList.add("hidden"); $("f-login").classList.remove("hidden"); $("l-msg").textContent = ""; },
   "abrir-sesion": (d) => abrirSesion(d.id),
   "refrescar": () => cargarAsistentes(),
