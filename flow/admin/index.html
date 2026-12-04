@@ -180,7 +180,7 @@ dialog h2{font-size:26px;margin-bottom:12px}
       <form id="f-sesion" class="grid g2">
         <div><label for="s-fecha">Fecha</label><input id="s-fecha" type="date" required></div>
         <div><label for="s-hora">Hora</label><input id="s-hora" type="time" value="19:00" required></div>
-        <div><label for="s-formato">Formato</label><select id="s-formato"><option>Barre</option><option>Pilates</option></select></div>
+        <div><label for="s-formato">Formato</label><select id="s-formato"><option>Barre</option><option>Pilates</option><option>Astrobarre</option></select></div>
         <div><label for="s-titulo">Título</label><input id="s-titulo" type="text" value="Mystic Flow"></div>
         <div><label for="s-semanas">Repetir cada semana</label>
           <select id="s-semanas"><option value="1">Solo esta</option><option value="4">4 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></div>
@@ -268,6 +268,11 @@ dialog h2{font-size:26px;margin-bottom:12px}
         <button class="btn ghost mini" data-act="x-nueva">Empezar otra</button>
       </div>
       <form id="f-pildora" class="grid" novalidate>
+        <div>
+          <label for="x-sesion">Clase de Astrobarre</label>
+          <select id="x-sesion"></select>
+          <div id="x-dest" class="muted small" style="margin-top:8px"></div>
+        </div>
         <div><label for="x-asunto">Asunto</label><input id="x-asunto" type="text" maxlength="150" placeholder="Tu píldora de Astrobarre · Luna nueva en Sagitario"></div>
         <div><label for="x-pre">Frase que se ve junto al asunto (opcional)</label><input id="x-pre" type="text" maxlength="150" placeholder="La última luna nueva del año: apunta lejos."></div>
         <div>
@@ -296,7 +301,7 @@ dialog h2{font-size:26px;margin-bottom:12px}
 
     <div class="card">
       <h2>Suscritas</h2>
-      <p class="muted small">Cuando añades a alguien, le llega un correo para confirmar y solo recibe las píldoras si confirma. Añade solo a quien te lo haya pedido.</p>
+      <p class="muted small">Son las alumnas que han aceptado recibir las píldoras. Cada píldora solo les llega si estuvieron en la clase que eliges al escribirla. Cuando añades a alguien, le llega un correo para confirmar: añade solo a quien te lo haya pedido.</p>
       <form id="f-suscrita" class="grid g2" style="margin-top:10px" novalidate>
         <div><label for="x-email">Correo</label><input id="x-email" type="email" list="x-alumnas" autocomplete="off" placeholder="Escribe o elige una alumna"></div>
         <div><label for="x-nombre">Nombre</label><input id="x-nombre" type="text"></div>
@@ -912,6 +917,72 @@ let xPildoras = [];
 let xActual = null; // píldora abierta en el editor (null = nueva)
 let xAlumnas = null;
 let xQr = null;
+let xSesiones = [];
+let xDest = null; // asistentes de la clase elegida: [{ nombre, email, sus }]
+
+const etiquetaSesion = (s) => `${fecha(s.fecha_hora)} · ${s.titulo || s.formato}`;
+
+async function cargarSesionesAstro() {
+  const desde = new Date(Date.now() - 60 * 864e5).toISOString();
+  xSesiones = await ok(await sb.from("sesiones").select("id, fecha_hora, formato, titulo")
+    .eq("formato", "Astrobarre").gte("fecha_hora", desde).order("fecha_hora", { ascending: false }));
+  const actual = $("x-sesion").value || xActual?.sesion_id || "";
+  const opciones = [`<option value="">${xSesiones.length ? "Elige la clase…" : "No hay clases de Astrobarre: créala en Sesiones"}</option>`]
+    .concat(xSesiones.map((s) => `<option value="${s.id}">${esc(etiquetaSesion(s))}</option>`));
+  if (actual && !xSesiones.some((s) => s.id === actual)) opciones.push(`<option value="${esc(actual)}">Clase anterior</option>`);
+  $("x-sesion").innerHTML = opciones.join("");
+  $("x-sesion").value = actual;
+}
+
+async function calcularDestinatarias() {
+  const id = $("x-sesion").value;
+  if (!id) { xDest = null; pintarDest(); return; }
+  const filas = await ok(await sb.from("accesos").select("alumnas!inner(nombre, email)").eq("sesion_id", id));
+  const porEmail = new Map(xSuscritas.map((s) => [s.email, s]));
+  const vistos = new Set();
+  xDest = [];
+  for (const f of filas) {
+    const email = f.alumnas.email.toLowerCase();
+    if (vistos.has(email)) continue;
+    vistos.add(email);
+    xDest.push({ nombre: f.alumnas.nombre, email, sus: porEmail.get(email) || null });
+  }
+  xDest.sort((a, b) => (a.nombre || a.email).localeCompare(b.nombre || b.email, "es"));
+  pintarDest();
+}
+
+const nDestinatarias = () => (xDest || []).filter((d) => d.sus?.estado === "confirmada").length;
+
+function pintarDest() {
+  const caja = $("x-dest");
+  if (!$("x-sesion").value) {
+    caja.innerHTML = "Elige la clase: la píldora solo llegará a las asistentes de esa clase que hayan aceptado recibirlas.";
+    pintarEstadoEditor(); return;
+  }
+  if (!xDest) { caja.textContent = "Cargando asistentes…"; return; }
+  if (!xDest.length) {
+    caja.innerHTML = "Esta clase todavía no tiene asistentes. Pega la lista de Lorari en <b>Sesiones</b>, dentro de esta clase.";
+    pintarEstadoEditor(); return;
+  }
+  const n = nDestinatarias();
+  const estado = (d) => {
+    if (d.sus?.estado === "confirmada") return '<span class="badge b-confirmada">La recibirá</span>';
+    if (d.sus?.estado === "pendiente") return '<span class="badge">Falta que confirme</span>';
+    if (d.sus?.estado === "baja") return '<span class="badge b-baja">De baja</span>';
+    return `<span class="badge">No apuntada</span> <button class="btn ghost mini" type="button" data-act="x-invitar" data-email="${esc(d.email)}" data-nombre="${esc(d.nombre || "")}">Invitar</button>`;
+  };
+  caja.innerHTML = `<b>${n} de ${xDest.length}</b> asistentes la recibirán.
+    <details style="margin-top:6px"><summary style="cursor:pointer">Ver asistentes</summary>
+    <div class="preview-list" style="max-height:260px">${xDest.map((d) =>
+      `<div class="row" style="padding:4px 0;border-bottom:1px solid var(--linea)"><span style="flex:1">${esc(d.nombre || "—")} · <span class="muted">${esc(d.email)}</span></span>${estado(d)}</div>`).join("")}</div></details>`;
+  pintarEstadoEditor();
+}
+
+$("x-sesion").addEventListener("change", () => {
+  const s = xSesiones.find((x) => x.id === $("x-sesion").value);
+  if (s && !$("x-cuando").value) $("x-cuando").value = aInputLocal(new Date(s.fecha_hora).getTime() + 60 * 60e3);
+  calcularDestinatarias().catch(fallo);
+});
 
 async function cargarAstro() {
   $("x-url").textContent = X_URL;
@@ -921,19 +992,20 @@ async function cargarAstro() {
     .order("created_at", { ascending: false }).limit(2000));
   xPildoras = await ok(await sb.from("astro_pildoras").select("*, astro_envios(count)")
     .order("created_at", { ascending: false }).limit(60));
+  await cargarSesionesAstro();
   pintarSuscritas();
   pintarPildoras();
   if (xActual) {
     const p = xPildoras.find((x) => x.id === xActual.id);
     if (p && p.estado !== xActual.estado) abrirEnEditor(p);
-  } else pintarEstadoEditor();
+  }
+  await calcularDestinatarias();
   if (!xAlumnas) {
     xAlumnas = await ok(await sb.from("alumnas").select("nombre, email").order("nombre", { ascending: true, nullsFirst: false }).limit(2000));
     $("x-alumnas").innerHTML = xAlumnas.map((a) => `<option value="${esc(a.email)}">${esc(a.nombre || "")}</option>`).join("");
   }
 }
 
-const nConfirmadas = () => xSuscritas.filter((s) => s.estado === "confirmada").length;
 
 function pintarSuscritas() {
   const n = (e) => xSuscritas.filter((s) => s.estado === e).length;
@@ -996,11 +1068,13 @@ $("f-suscrita").addEventListener("submit", async (e) => {
 function pintarPildoras() {
   if (!xPildoras.length) { $("x-pildoras").innerHTML = '<p class="empty">Todavía no hay píldoras. Escribe la primera arriba.</p>'; return; }
   $("x-pildoras").innerHTML = `<div class="list">${xPildoras.map((p) => {
+    const ses = xSesiones.find((s) => s.id === p.sesion_id);
     let cuando = `Creada ${fecha(p.created_at)}`;
     if (p.estado === "programada") cuando = `Sale el ${fecha(p.programada_para)}`;
     if (p.estado === "enviando") cuando = `Enviando… ${p.astro_envios?.[0]?.count ?? 0} hechos`;
     if (p.estado === "enviada") cuando = `Enviada ${fecha(p.enviada_en)} · ${p.enviados} ${p.enviados === 1 ? "alumna" : "alumnas"}${p.fallidos ? ` · ${p.fallidos} con error` : ""}`;
     if (p.estado === "borrador") cuando = `Guardada ${fecha(p.updated_at)}`;
+    cuando = `${ses ? `Clase ${etiquetaSesion(ses)}` : p.sesion_id ? "Clase anterior" : "Sin clase"} · ${cuando}`;
     const activo = xActual?.id === p.id ? ' style="border-color:var(--gold)"' : "";
     return `<button class="item" data-act="x-abrir" data-id="${p.id}"${activo}>
       <span style="flex:1"><span class="nm">${esc(p.asunto || "(sin asunto)")}</span><br><span class="muted small">${esc(cuando)}</span></span>
@@ -1016,20 +1090,28 @@ function abrirEnEditor(p) {
   $("x-pre").value = p?.preencabezado ?? "";
   $("x-cuerpo").value = p?.cuerpo ?? "";
   $("x-cuando").value = p?.programada_para ? aInputLocal(p.programada_para) : "";
+  if (p?.sesion_id && ![...$("x-sesion").options].some((o) => o.value === p.sesion_id)) {
+    $("x-sesion").insertAdjacentHTML("beforeend", `<option value="${esc(p.sesion_id)}">Clase anterior</option>`);
+  }
+  $("x-sesion").value = p?.sesion_id ?? "";
+  xDest = null;
   pintarEstadoEditor();
   pintarPildoras();
+  calcularDestinatarias().catch(fallo);
 }
 
 function pintarEstadoEditor() {
   const p = xActual;
   const ed = editable(p);
-  ["x-asunto", "x-pre", "x-cuerpo", "x-cuando"].forEach((id) => ($(id).disabled = !ed));
+  ["x-sesion", "x-asunto", "x-pre", "x-cuerpo", "x-cuando"].forEach((id) => ($(id).disabled = !ed));
   $("x-botones-envio").classList.toggle("hidden", !ed);
   $("x-btn-plantilla").classList.toggle("hidden", !ed);
   document.querySelector('[data-act="x-guardar"]').classList.toggle("hidden", !ed);
   $("x-ed-titulo").textContent = !p ? "Nueva píldora" : ed ? "Editar píldora" : "Píldora enviada";
-  const n = nConfirmadas();
-  let txt = `Ahora mismo hay ${n} ${n === 1 ? "alumna confirmada" : "alumnas confirmadas"}.`;
+  const n = nDestinatarias();
+  let txt = $("x-sesion").value
+    ? `Si la envías ahora, le llegará a ${n} ${n === 1 ? "alumna" : "alumnas"} de esta clase.`
+    : "Elige primero la clase de Astrobarre.";
   if (p?.estado === "programada") txt = `Programada para el ${fLarga.format(new Date(p.programada_para))}. ${txt} Si la cambias, guarda otra vez o vuelve a programarla. <button class="link" type="button" data-act="x-desprogramar">Quitar la programación</button>`;
   if (p?.estado === "enviando") txt = "Se está enviando. Pulsa Actualizar en la lista para ver cómo va.";
   if (p?.estado === "enviada") txt = `Enviada el ${fLarga.format(new Date(p.enviada_en))} a ${p.enviados} ${p.enviados === 1 ? "alumna" : "alumnas"}${p.fallidos ? ` (${p.fallidos} con error)` : ""}. <button class="link" type="button" data-act="x-duplicar">Usarla como base para una nueva</button>`;
@@ -1042,7 +1124,7 @@ function leerEditor() {
 }
 
 async function guardarPildora(extra = {}) {
-  const d = leerEditor();
+  const d = { ...leerEditor(), sesion_id: $("x-sesion").value || null };
   if (!d.asunto) throw new Error("Escribe el asunto.");
   if (!d.cuerpo.trim()) throw new Error("Escribe el texto de la píldora.");
   const fila = { ...d, ...extra };
@@ -1097,8 +1179,9 @@ const accionesAstro = {
     const v = $("x-cuando").value;
     if (!v) { toast("Elige el día y la hora.", true); return; }
     const cuando = new Date(v);
+    if (!$("x-sesion").value) { toast("Elige primero la clase de Astrobarre.", true); return; }
     if (cuando.getTime() < Date.now() + 60e3) { toast("Elige una hora futura (o pulsa Enviar ahora).", true); return; }
-    if (!confirm(`¿Programar la píldora para el ${fLarga.format(cuando)}? Se enviará a las alumnas que estén confirmadas en ese momento (ahora son ${nConfirmadas()}).`)) return;
+    if (!confirm(`¿Programar la píldora para el ${fLarga.format(cuando)}? Les llegará a las asistentes de esa clase que hayan aceptado recibirla (ahora son ${nDestinatarias()}). Si añades asistentes antes de esa hora, también les llegará.`)) return;
     ocupado(b, true);
     try { await guardarPildora({ estado: "programada", programada_para: cuando.toISOString() }); toast("Píldora programada"); await cargarAstro(); pintarEstadoEditor(); }
     finally { ocupado(b, false); }
@@ -1108,9 +1191,10 @@ const accionesAstro = {
     toast("Ya no está programada: queda como borrador"); await cargarAstro(); pintarEstadoEditor();
   },
   "x-enviar": async (d, b) => {
-    const n = nConfirmadas();
-    if (!n) { toast("Todavía no hay ninguna alumna confirmada.", true); return; }
-    if (!confirm(`¿Enviar ahora esta píldora a ${n} ${n === 1 ? "alumna" : "alumnas"}? No se puede deshacer.`)) return;
+    if (!$("x-sesion").value) { toast("Elige primero la clase de Astrobarre.", true); return; }
+    const n = nDestinatarias();
+    if (!n) { toast("Ninguna asistente de esta clase ha aceptado todavía recibir las píldoras.", true); return; }
+    if (!confirm(`¿Enviar ahora esta píldora a ${n} ${n === 1 ? "alumna" : "alumnas"} de esta clase? No se puede deshacer.`)) return;
     ocupado(b, true);
     try {
       await guardarPildora({ estado: "programada", programada_para: new Date().toISOString() });
@@ -1131,6 +1215,15 @@ const accionesAstro = {
     if (!confirm("¿Borrar esta píldora? Si ya se envió, también se borra el registro de a quién le llegó.")) return;
     await ok(await sb.from("astro_pildoras").delete().eq("id", xActual.id));
     abrirEnEditor(null); toast("Píldora borrada"); await cargarAstro();
+  },
+  "x-invitar": async (d, b) => {
+    if (!confirm(`¿Enviar a ${d.nombre || d.email} un correo para que confirme si quiere recibir las píldoras? Hazlo solo si te lo ha pedido.`)) return;
+    ocupado(b, true);
+    try {
+      const r = await fn({ accion: "astro-anadir", email: d.email, nombre: d.nombre });
+      toast(r.estado === "invitada" ? "Invitación enviada" : r.estado === "espera" ? "Ya se le envió hace un momento" : "Hecho", r.estado === "espera");
+      await cargarAstro();
+    } finally { ocupado(b, false); }
   },
   "x-reenviar": async (d, b) => {
     ocupado(b, true);
