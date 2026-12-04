@@ -94,6 +94,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 .b-caducado{color:var(--pink);border-color:var(--pink)}
 .b-cerrada{color:var(--pink);border-color:var(--pink)}
 .b-abierta{background:var(--arena);color:var(--tinta);border-color:var(--arena)}
+.b-confirmada,.b-enviada{background:var(--cacao);color:var(--lino);border-color:var(--cacao)}
+.b-programada,.b-enviando{background:var(--rosa);color:#3E322C;border-color:var(--rosa)}
+.b-baja{color:var(--pink);border-color:var(--pink)}
 .stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;color:var(--niebla);font-size:13px}
 .stats b{font-family:var(--serif);font-size:22px;color:var(--tinta);font-weight:500;margin-right:4px}
 
@@ -163,6 +166,7 @@ dialog h2{font-size:26px;margin-bottom:12px}
       <button class="tab" data-act="tab" data-tab="sesiones">Sesiones</button>
       <button class="tab" data-act="tab" data-tab="alumnas">Alumnas</button>
       <button class="tab" data-act="tab" data-tab="cartas">Cartas</button>
+      <button class="tab" data-act="tab" data-tab="astrobarre">Astrobarre</button>
       <button class="tab" data-act="tab" data-tab="ajustes">Ajustes</button>
     </nav>
     <button class="link" data-act="salir">Salir</button>
@@ -247,6 +251,81 @@ dialog h2{font-size:26px;margin-bottom:12px}
   <section class="page hidden" id="p-cartas">
     <div class="page-head"><h1>Cartas</h1><p class="muted small">Toca una carta para editar sus textos o subir su imagen.</p></div>
     <div class="cards" id="c-grid"></div>
+  </section>
+
+  <!-- Astrobarre -->
+  <section class="page hidden" id="p-astrobarre">
+    <div class="page-head">
+      <div><p class="script" style="font-size:30px">Astrobarre</p><h1>Píldoras de sabiduría</h1></div>
+      <div class="stats" id="x-stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0" id="x-ed-titulo">Nueva píldora</h2>
+        <span class="spacer"></span>
+        <button class="btn ghost mini" data-act="x-plantilla" id="x-btn-plantilla">Insertar plantilla</button>
+        <button class="btn ghost mini" data-act="x-nueva">Empezar otra</button>
+      </div>
+      <form id="f-pildora" class="grid" novalidate>
+        <div><label for="x-asunto">Asunto</label><input id="x-asunto" type="text" maxlength="150" placeholder="Tu píldora de Astrobarre · Luna nueva en Sagitario"></div>
+        <div><label for="x-pre">Frase que se ve junto al asunto (opcional)</label><input id="x-pre" type="text" maxlength="150" placeholder="La última luna nueva del año: apunta lejos."></div>
+        <div>
+          <label for="x-cuerpo">Texto</label>
+          <textarea id="x-cuerpo" style="min-height:340px" placeholder="Hola, querida:&#10;&#10;## El cielo de estos días&#10;- **6 dic** · Mercurio entra en Sagitario…"></textarea>
+          <p class="muted small" style="margin-top:6px">Deja una línea en blanco entre párrafos. <b>## Título</b> crea un apartado, <b>- </b> al principio de la línea hace una lista, <b>**así**</b> va en negrita y <b>*así*</b> en cursiva. El enlace para darse de baja se añade solo.</p>
+        </div>
+        <div class="row" id="x-botones-ed">
+          <button class="btn ghost" type="button" data-act="x-guardar">Guardar borrador</button>
+          <button class="btn ghost" type="button" data-act="x-ver">Vista previa</button>
+          <button class="btn ghost" type="button" data-act="x-prueba">Enviarme una prueba</button>
+        </div>
+        <div class="row" id="x-botones-envio" style="align-items:flex-end;border-top:1px solid var(--linea);padding-top:14px;margin-top:4px">
+          <div style="flex:1;min-width:200px"><label for="x-cuando">Programar para</label><input id="x-cuando" type="datetime-local"></div>
+          <button class="btn ghost" type="button" data-act="x-programar">Programar</button>
+          <button class="btn" type="button" data-act="x-enviar">Enviar ahora</button>
+        </div>
+        <p class="muted small" id="x-estado-ed"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Píldoras</h2><span class="spacer"></span><button class="btn ghost mini" data-act="x-refrescar">Actualizar</button></div>
+      <div id="x-pildoras"></div>
+    </div>
+
+    <div class="card">
+      <h2>Suscritas</h2>
+      <p class="muted small">Cuando añades a alguien, le llega un correo para confirmar y solo recibe las píldoras si confirma. Añade solo a quien te lo haya pedido.</p>
+      <form id="f-suscrita" class="grid g2" style="margin-top:10px" novalidate>
+        <div><label for="x-email">Correo</label><input id="x-email" type="email" list="x-alumnas" autocomplete="off" placeholder="Escribe o elige una alumna"></div>
+        <div><label for="x-nombre">Nombre</label><input id="x-nombre" type="text"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn block" type="submit">Añadir e invitar</button></div>
+      </form>
+      <datalist id="x-alumnas"></datalist>
+      <div class="row" style="margin-top:16px">
+        <input id="x-buscar" type="text" placeholder="Buscar por nombre o correo" style="max-width:280px">
+        <select id="x-filtro" style="max-width:200px">
+          <option value="">Todas</option><option value="confirmada">Confirmadas</option><option value="pendiente">Pendientes</option><option value="baja">De baja</option>
+        </select>
+      </div>
+      <div id="x-suscritas" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>QR para apuntarse</h2>
+      <p class="muted small">Lleva a la página donde la alumna deja su correo y acepta recibir las píldoras. Puedes ponerlo junto a la barra.</p>
+      <div class="row" style="margin-top:10px;align-items:flex-start">
+        <div class="qr" id="x-qr"></div>
+        <div style="flex:1;min-width:200px">
+          <p id="x-url" style="word-break:break-all"></p>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost mini" data-act="x-copiar-url">Copiar enlace</button>
+            <button class="btn mini" data-act="x-descargar-qr">Descargar QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Ajustes -->
@@ -342,6 +421,12 @@ dialog h2{font-size:26px;margin-bottom:12px}
   </form>
 </dialog>
 
+<!-- Vista previa de una píldora -->
+<dialog id="dlg-vista" style="width:min(680px,96vw)">
+  <div class="row" style="margin-bottom:10px"><h2 style="margin:0;font-size:22px" id="v-asunto"></h2><span class="spacer"></span><button class="btn ghost mini" data-act="x-cerrar-vista">Cerrar</button></div>
+  <iframe id="v-frame" title="Vista previa del correo" sandbox="" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px;background:#F4EDE6"></iframe>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="../config.js"></script>
@@ -384,6 +469,10 @@ function traducir(m) {
     sesion_no_encontrada: "No se encuentra la sesión.",
     acceso_no_encontrado: "No se encuentra esa asistencia.",
     sin_carta: "Esta alumna todavía no ha elegido carta.",
+    email_invalido: "Ese correo no es válido.",
+    no_encontrada: "No se encuentra a esa suscrita.",
+    "JSON object requested": "Esta píldora ya se está enviando o ya se envió, así que no se puede cambiar.",
+    "Cannot coerce the result to a single JSON object": "Esta píldora ya se está enviando o ya se envió, así que no se puede cambiar.",
     "Failed to fetch": "No hay conexión con el servidor.",
   };
   for (const k in t) if (m.includes(k)) return t[k];
@@ -483,6 +572,7 @@ function irA(tab) {
   if (tab === "sesiones") cargarSesiones().catch(fallo);
   if (tab === "alumnas") cargarAlumnas().catch(fallo);
   if (tab === "cartas") cargarCartas().catch(fallo);
+  if (tab === "astrobarre") cargarAstro().catch(fallo);
   if (tab === "ajustes") cargarAjustes().catch(fallo);
 }
 
@@ -787,6 +877,278 @@ $("f-ajustes").addEventListener("submit", async (e) => {
   } catch (err) { fallo(err); } finally { ocupado(b, false); }
 });
 
+// ---------------------------------------------------------------- astrobarre
+const X_SUS = { pendiente: "Pendiente", confirmada: "Confirmada", baja: "De baja" };
+const X_PIL = { borrador: "Borrador", programada: "Programada", enviando: "Enviando", enviada: "Enviada" };
+const X_URL = CFG.APP_URL.replace(/#.*$/, "").replace(/\/?$/, "/") + "astrobarre/";
+const X_PLANTILLA = `Hola, querida:
+
+## El cielo de estos días
+- **[fecha]** · [tránsito]: [qué significa en una frase].
+- **[fecha]** · [tránsito]: [qué significa en una frase].
+
+## La píldora
+[Dos o tres frases que unan el tránsito principal con lo que hemos trabajado hoy en la barra.]
+
+## Tu consejo por signo
+**Aries** ·
+**Tauro** ·
+**Géminis** ·
+**Cáncer** ·
+**Leo** ·
+**Virgo** ·
+**Libra** ·
+**Escorpio** ·
+**Sagitario** ·
+**Capricornio** ·
+**Acuario** ·
+**Piscis** ·
+
+Nos vemos en la barra,
+Mer`;
+
+let xSuscritas = [];
+let xPildoras = [];
+let xActual = null; // píldora abierta en el editor (null = nueva)
+let xAlumnas = null;
+let xQr = null;
+
+async function cargarAstro() {
+  $("x-url").textContent = X_URL;
+  pintarQRAstro();
+  xSuscritas = await ok(await sb.from("astro_suscritas")
+    .select("id, email, nombre, estado, origen, confirm_enviado_en, confirmada_en, baja_en, created_at")
+    .order("created_at", { ascending: false }).limit(2000));
+  xPildoras = await ok(await sb.from("astro_pildoras").select("*, astro_envios(count)")
+    .order("created_at", { ascending: false }).limit(60));
+  pintarSuscritas();
+  pintarPildoras();
+  if (xActual) {
+    const p = xPildoras.find((x) => x.id === xActual.id);
+    if (p && p.estado !== xActual.estado) abrirEnEditor(p);
+  } else pintarEstadoEditor();
+  if (!xAlumnas) {
+    xAlumnas = await ok(await sb.from("alumnas").select("nombre, email").order("nombre", { ascending: true, nullsFirst: false }).limit(2000));
+    $("x-alumnas").innerHTML = xAlumnas.map((a) => `<option value="${esc(a.email)}">${esc(a.nombre || "")}</option>`).join("");
+  }
+}
+
+const nConfirmadas = () => xSuscritas.filter((s) => s.estado === "confirmada").length;
+
+function pintarSuscritas() {
+  const n = (e) => xSuscritas.filter((s) => s.estado === e).length;
+  $("x-stats").innerHTML = `<span><b>${n("confirmada")}</b>confirmadas</span><span><b>${n("pendiente")}</b>pendientes</span><span><b>${n("baja")}</b>de baja</span>`;
+  const q = $("x-buscar").value.trim().toLowerCase();
+  const f = $("x-filtro").value;
+  const lista = xSuscritas.filter((s) => (!f || s.estado === f) && (!q || (s.nombre || "").toLowerCase().includes(q) || s.email.includes(q)));
+  if (!lista.length) {
+    $("x-suscritas").innerHTML = `<p class="empty">${xSuscritas.length ? "No hay nadie que coincida." : "Todavía no hay nadie apuntado. Añade a alguien arriba o comparte el QR."}</p>`;
+    return;
+  }
+  $("x-suscritas").innerHTML = `<table class="att"><thead><tr><th>Alumna</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${
+    lista.map((s) => {
+      const det = [];
+      if (s.estado === "confirmada" && s.confirmada_en) det.push(`Confirmó: ${hora(s.confirmada_en)}`);
+      if (s.estado === "pendiente" && s.confirm_enviado_en) det.push(`Invitación: ${hora(s.confirm_enviado_en)}`);
+      if (s.estado === "baja" && s.baja_en) det.push(`Baja: ${hora(s.baja_en)}`);
+      det.push(s.origen === "formulario" ? "Se apuntó con el QR" : "Añadida desde el panel");
+      const acts = [];
+      if (s.estado === "pendiente") acts.push(`<button class="btn ghost mini" data-act="x-reenviar" data-id="${s.id}">Reenviar invitación</button>`);
+      acts.push(`<button class="btn danger mini" data-act="x-quitar" data-id="${s.id}">Quitar</button>`);
+      return `<tr>
+        <td><div class="nm">${esc(s.nombre || "—")}</div><div class="em">${esc(s.email)}</div></td>
+        <td><span class="badge b-${s.estado}">${X_SUS[s.estado]}</span><div class="muted small" style="margin-top:4px">${det.map(esc).join("<br>")}</div></td>
+        <td><div class="acts">${acts.join("")}</div></td></tr>`;
+    }).join("")
+  }</tbody></table>`;
+}
+$("x-buscar").addEventListener("input", pintarSuscritas);
+$("x-filtro").addEventListener("change", pintarSuscritas);
+
+$("x-email").addEventListener("input", () => {
+  const a = (xAlumnas || []).find((x) => x.email === $("x-email").value.trim().toLowerCase());
+  if (a && a.nombre && !$("x-nombre").value) $("x-nombre").value = a.nombre;
+});
+
+$("f-suscrita").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("x-email").value.trim().toLowerCase();
+  const nombre = $("x-nombre").value.trim();
+  if (!EMAIL_RE.test(email)) { toast("Escribe un correo válido.", true); return; }
+  const b = e.submitter; ocupado(b, true);
+  try {
+    let r = await fn({ accion: "astro-anadir", email, nombre });
+    if (r.estado === "de_baja") {
+      if (!confirm("Esta persona se dio de baja de las píldoras. ¿Quieres enviarle otra invitación? Hazlo solo si te ha pedido volver.")) return;
+      r = await fn({ accion: "astro-anadir", email, nombre, forzar: true });
+    }
+    const msg = {
+      invitada: "Invitación enviada. Recibirá las píldoras cuando confirme.",
+      ya_confirmada: "Ya está confirmada: ya recibe las píldoras.",
+      espera: "Se le envió una invitación hace muy poco. Espera un minuto antes de reenviarla.",
+    }[r.estado] || "Hecho";
+    toast(msg, r.estado === "espera");
+    if (r.estado === "invitada") { $("x-email").value = ""; $("x-nombre").value = ""; }
+    await cargarAstro();
+  } catch (err) { fallo(err); } finally { ocupado(b, false); }
+});
+
+function pintarPildoras() {
+  if (!xPildoras.length) { $("x-pildoras").innerHTML = '<p class="empty">Todavía no hay píldoras. Escribe la primera arriba.</p>'; return; }
+  $("x-pildoras").innerHTML = `<div class="list">${xPildoras.map((p) => {
+    let cuando = `Creada ${fecha(p.created_at)}`;
+    if (p.estado === "programada") cuando = `Sale el ${fecha(p.programada_para)}`;
+    if (p.estado === "enviando") cuando = `Enviando… ${p.astro_envios?.[0]?.count ?? 0} hechos`;
+    if (p.estado === "enviada") cuando = `Enviada ${fecha(p.enviada_en)} · ${p.enviados} ${p.enviados === 1 ? "alumna" : "alumnas"}${p.fallidos ? ` · ${p.fallidos} con error` : ""}`;
+    if (p.estado === "borrador") cuando = `Guardada ${fecha(p.updated_at)}`;
+    const activo = xActual?.id === p.id ? ' style="border-color:var(--gold)"' : "";
+    return `<button class="item" data-act="x-abrir" data-id="${p.id}"${activo}>
+      <span style="flex:1"><span class="nm">${esc(p.asunto || "(sin asunto)")}</span><br><span class="muted small">${esc(cuando)}</span></span>
+      <span class="badge b-${p.estado}">${X_PIL[p.estado]}</span></button>`;
+  }).join("")}</div>`;
+}
+
+const editable = (p) => !p || p.estado === "borrador" || p.estado === "programada";
+
+function abrirEnEditor(p) {
+  xActual = p;
+  $("x-asunto").value = p?.asunto ?? "";
+  $("x-pre").value = p?.preencabezado ?? "";
+  $("x-cuerpo").value = p?.cuerpo ?? "";
+  $("x-cuando").value = p?.programada_para ? aInputLocal(p.programada_para) : "";
+  pintarEstadoEditor();
+  pintarPildoras();
+}
+
+function pintarEstadoEditor() {
+  const p = xActual;
+  const ed = editable(p);
+  ["x-asunto", "x-pre", "x-cuerpo", "x-cuando"].forEach((id) => ($(id).disabled = !ed));
+  $("x-botones-envio").classList.toggle("hidden", !ed);
+  $("x-btn-plantilla").classList.toggle("hidden", !ed);
+  document.querySelector('[data-act="x-guardar"]').classList.toggle("hidden", !ed);
+  $("x-ed-titulo").textContent = !p ? "Nueva píldora" : ed ? "Editar píldora" : "Píldora enviada";
+  const n = nConfirmadas();
+  let txt = `Ahora mismo hay ${n} ${n === 1 ? "alumna confirmada" : "alumnas confirmadas"}.`;
+  if (p?.estado === "programada") txt = `Programada para el ${fLarga.format(new Date(p.programada_para))}. ${txt} Si la cambias, guarda otra vez o vuelve a programarla. <button class="link" type="button" data-act="x-desprogramar">Quitar la programación</button>`;
+  if (p?.estado === "enviando") txt = "Se está enviando. Pulsa Actualizar en la lista para ver cómo va.";
+  if (p?.estado === "enviada") txt = `Enviada el ${fLarga.format(new Date(p.enviada_en))} a ${p.enviados} ${p.enviados === 1 ? "alumna" : "alumnas"}${p.fallidos ? ` (${p.fallidos} con error)` : ""}. <button class="link" type="button" data-act="x-duplicar">Usarla como base para una nueva</button>`;
+  if (p && p.estado !== "enviando") txt += ` <button class="link" type="button" data-act="x-borrar">Borrar esta píldora</button>`;
+  $("x-estado-ed").innerHTML = txt;
+}
+
+function leerEditor() {
+  return { asunto: $("x-asunto").value.trim(), preencabezado: $("x-pre").value.trim(), cuerpo: $("x-cuerpo").value.replace(/\s+$/, "") };
+}
+
+async function guardarPildora(extra = {}) {
+  const d = leerEditor();
+  if (!d.asunto) throw new Error("Escribe el asunto.");
+  if (!d.cuerpo.trim()) throw new Error("Escribe el texto de la píldora.");
+  const fila = { ...d, ...extra };
+  const p = xActual
+    ? await ok(await sb.from("astro_pildoras").update(fila).eq("id", xActual.id).select().single())
+    : await ok(await sb.from("astro_pildoras").insert(fila).select().single());
+  xActual = p;
+  return p;
+}
+
+async function verPildora(b) {
+  ocupado(b, true);
+  try {
+    const r = await fn({ accion: "astro-vista-previa", ...leerEditor() });
+    $("v-asunto").textContent = r.asunto;
+    $("v-frame").srcdoc = r.html;
+    $("dlg-vista").showModal();
+  } finally { ocupado(b, false); }
+}
+
+async function pintarQRAstro() {
+  if (xQr) return;
+  try {
+    const QR = (await import("https://esm.sh/qrcode@1.5.4")).default;
+    xQr = await QR.toDataURL(X_URL, { width: 1024, margin: 2, color: { dark: "#3E322C", light: "#FFFFFF" } });
+    $("x-qr").innerHTML = `<img src="${xQr}" alt="QR de Astrobarre">`;
+  } catch (e) { console.error(e); $("x-qr").innerHTML = '<p class="muted small">No se pudo generar el QR.</p>'; }
+}
+
+const accionesAstro = {
+  "x-refrescar": () => cargarAstro(),
+  "x-nueva": () => abrirEnEditor(null),
+  "x-plantilla": () => {
+    if ($("x-cuerpo").value.trim() && !confirm("¿Sustituir el texto que has escrito por la plantilla?")) return;
+    $("x-cuerpo").value = X_PLANTILLA;
+    $("x-cuerpo").focus();
+  },
+  "x-abrir": (d) => { const p = xPildoras.find((x) => x.id === d.id); if (p) { abrirEnEditor(p); $("p-astrobarre").scrollIntoView({ behavior: "smooth" }); } },
+  "x-guardar": async (d, b) => {
+    ocupado(b, true);
+    try { await guardarPildora(); toast("Borrador guardado"); await cargarAstro(); pintarEstadoEditor(); } finally { ocupado(b, false); }
+  },
+  "x-ver": (d, b) => verPildora(b),
+  "x-cerrar-vista": () => $("dlg-vista").close(),
+  "x-prueba": async (d, b) => {
+    const e = leerEditor();
+    if (!e.cuerpo.trim()) { toast("Escribe primero el texto.", true); return; }
+    ocupado(b, true);
+    try { await fn({ accion: "astro-prueba", ...e }); toast("Prueba enviada a tu correo"); } finally { ocupado(b, false); }
+  },
+  "x-programar": async (d, b) => {
+    const v = $("x-cuando").value;
+    if (!v) { toast("Elige el día y la hora.", true); return; }
+    const cuando = new Date(v);
+    if (cuando.getTime() < Date.now() + 60e3) { toast("Elige una hora futura (o pulsa Enviar ahora).", true); return; }
+    if (!confirm(`¿Programar la píldora para el ${fLarga.format(cuando)}? Se enviará a las alumnas que estén confirmadas en ese momento (ahora son ${nConfirmadas()}).`)) return;
+    ocupado(b, true);
+    try { await guardarPildora({ estado: "programada", programada_para: cuando.toISOString() }); toast("Píldora programada"); await cargarAstro(); pintarEstadoEditor(); }
+    finally { ocupado(b, false); }
+  },
+  "x-desprogramar": async () => {
+    await guardarPildora({ estado: "borrador", programada_para: null });
+    toast("Ya no está programada: queda como borrador"); await cargarAstro(); pintarEstadoEditor();
+  },
+  "x-enviar": async (d, b) => {
+    const n = nConfirmadas();
+    if (!n) { toast("Todavía no hay ninguna alumna confirmada.", true); return; }
+    if (!confirm(`¿Enviar ahora esta píldora a ${n} ${n === 1 ? "alumna" : "alumnas"}? No se puede deshacer.`)) return;
+    ocupado(b, true);
+    try {
+      await guardarPildora({ estado: "programada", programada_para: new Date().toISOString() });
+      await fn({ accion: "astro-procesar" });
+      toast("Enviando… en unos segundos estará en sus correos");
+      setTimeout(() => cargarAstro().catch(fallo), 4000);
+      setTimeout(() => cargarAstro().catch(fallo), 15000);
+      await cargarAstro();
+    } finally { ocupado(b, false); }
+  },
+  "x-duplicar": () => {
+    const p = xActual;
+    abrirEnEditor(null);
+    $("x-asunto").value = p.asunto; $("x-pre").value = p.preencabezado; $("x-cuerpo").value = p.cuerpo;
+    toast("Copia lista: cámbiala y guárdala como nueva");
+  },
+  "x-borrar": async () => {
+    if (!confirm("¿Borrar esta píldora? Si ya se envió, también se borra el registro de a quién le llegó.")) return;
+    await ok(await sb.from("astro_pildoras").delete().eq("id", xActual.id));
+    abrirEnEditor(null); toast("Píldora borrada"); await cargarAstro();
+  },
+  "x-reenviar": async (d, b) => {
+    ocupado(b, true);
+    try { await fn({ accion: "astro-reenviar", id: d.id }); toast("Invitación reenviada"); await cargarAstro(); } finally { ocupado(b, false); }
+  },
+  "x-quitar": async (d) => {
+    const s = xSuscritas.find((x) => x.id === d.id);
+    if (!confirm(`¿Quitar a ${s?.nombre || s?.email} de la lista? Dejará de recibir las píldoras y se borrarán sus datos de Astrobarre.`)) return;
+    await ok(await sb.from("astro_suscritas").delete().eq("id", d.id));
+    toast("Quitada de la lista"); await cargarAstro();
+  },
+  "x-copiar-url": async () => { await navigator.clipboard.writeText(X_URL); toast("Enlace copiado"); },
+  "x-descargar-qr": () => {
+    if (!xQr) return;
+    const a = document.createElement("a"); a.href = xQr; a.download = "qr-astrobarre.png"; a.click();
+  },
+};
+
 // ---------------------------------------------------------------- acciones (clics)
 const acciones = {
   "tab": (d) => irA(d.tab),
@@ -868,6 +1230,7 @@ const acciones = {
     const r = await ok(await sb.rpc("mf_purgar"));
     toast(`Borradas: ${r.sesiones} sesiones, ${r.alumnas} fichas, ${r.eventos} registros`);
   },
+  ...accionesAstro,
 };
 
 document.addEventListener("click", async (e) => {
